@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>No Style Points</title>
+<style>
+  :root {
+    --navy: #0b1f3f;
+    --navy-2: #12305e;
+    --royal: #1c5fd0;
+    --ink: #e9eef7;
+    --muted: #93a4c2;
+    --line: #27457a;
+    --good: #46c98a;
+    --bad: #f0725f;
+    --gold: #f2c14e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--navy);
+    color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    line-height: 1.4;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 20px 16px 40px; }
+
+  header h1 {
+    margin: 0;
+    font-size: clamp(28px, 6vw, 46px);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-weight: 800;
+  }
+  header p { margin: 4px 0 18px; color: var(--muted); text-transform: uppercase; letter-spacing: 2px; font-size: 13px; }
+
+  .panel {
+    background: var(--navy-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .panel h2 {
+    margin: 0 0 10px;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  /* Intro screen */
+  #intro {
+    position: fixed; inset: 0; z-index: 10;
+    background: rgba(6, 16, 34, 0.94);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  #intro .card {
+    max-width: 560px; text-align: center;
+    background: var(--navy-2); border: 1px solid var(--line); border-radius: 14px; padding: 32px 26px;
+  }
+  #intro .kicker { color: var(--gold); letter-spacing: 3px; font-size: 12px; text-transform: uppercase; }
+  #intro h2 { margin: 8px 0 14px; font-size: clamp(30px, 7vw, 44px); text-transform: uppercase; letter-spacing: 1px; line-height: 1.05; }
+  #intro p { font-size: 18px; margin: 0 0 22px; }
+  #intro button { font-size: 18px; padding: 14px 28px; }
+
+  /* Scoreboard */
+  .scoreboard { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; text-align: center; }
+  .team .name { font-size: 14px; letter-spacing: 2px; color: var(--muted); }
+  .team .pts { font-size: clamp(40px, 10vw, 64px); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+  .clock .q { font-size: 12px; letter-spacing: 2px; color: var(--muted); }
+  .clock .t { font-size: clamp(24px, 6vw, 34px); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .situation {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+    margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line);
+  }
+  .chip {
+    background: var(--navy); border: 1px solid var(--line); border-radius: 999px;
+    padding: 4px 12px; font-size: 13px; font-weight: 600; letter-spacing: 1px;
+  }
+  .chip.margin-ok { border-color: var(--good); color: var(--good); }
+  .chip.margin-no { border-color: var(--gold); color: var(--gold); }
+  .chip.margin-bad { border-color: var(--bad); color: var(--bad); }
+
+  /* Field */
+  #field { display: block; width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--line); background: #1a6040; }
+
+  /* Plays */
+  .plays { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  @media (max-width: 560px) { .plays { grid-template-columns: repeat(2, 1fr); } }
+  button {
+    font: inherit; color: var(--ink); cursor: pointer;
+    background: var(--royal); border: 0; border-radius: 8px;
+    padding: 12px 10px; font-weight: 700; letter-spacing: 0.5px;
+  }
+  button:hover:not(:disabled) { filter: brightness(1.12); }
+  button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.locked { background: transparent; border: 1px dashed var(--line); color: var(--muted); font-weight: 500; }
+  button.special { background: var(--gold); color: #1b1300; width: 100%; }
+  .locked-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+  @media (max-width: 700px) { .locked-row { grid-template-columns: repeat(2, 1fr); } }
+  #special, #fake { margin-top: 8px; }
+  #fake { background: var(--good); }
+  .hidden { display: none !important; }
+
+  #lastPlay { min-height: 48px; margin: 12px 0 0; font-size: 16px; }
+  #lastPlay.good { color: var(--good); }
+  #lastPlay.bad { color: var(--bad); }
+
+  /* Meters + stats */
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 700px) { .cols { grid-template-columns: 1fr; } }
+  .meter { margin-bottom: 10px; }
+  .meter .label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+  .bar { height: 8px; background: var(--navy); border-radius: 999px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--royal); transition: width 0.4s ease; }
+  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .stat { background: var(--navy); border-radius: 8px; padding: 8px 10px; }
+  .stat .k { font-size: 11px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+  .stat .v { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  /* Log */
+  #log { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow-y: auto; font-size: 14px; }
+  #log li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+  #log li.score { color: var(--gold); font-weight: 600; }
+  #log li.opp { color: var(--muted); }
+
+  /* Final */
+  #final { text-align: center; }
+  #final h3 { margin: 0 0 6px; font-size: 26px; text-transform: uppercase; letter-spacing: 1px; }
+  #final p { margin: 0 0 14px; color: var(--muted); }
+
+  footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 18px; }
+</style>
+</head>
+<body>
+
+<div id="intro" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+  <div class="card">
+    <div class="kicker">Game day · Provo, Utah</div>
+    <h2 id="introTitle">No Style Points</h2>
+    <p>BYU is 9-2 and ranked #10 in the CFP. Beat Cincinnati by more than 10 to put up "style points" and not get jumped.</p>
+    <button id="startBtn">Take the headset ▶</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <header>
+    <h1>No Style Points</h1>
+    <p>Win by 11 or the committee stops watching</p>
+  </header>
+
+  <section class="panel" aria-label="Scoreboard">
+    <div class="scoreboard">
+      <div class="team"><div class="name">BYU</div><div class="pts" id="byuScore">0</div></div>
+      <div class="clock"><div class="q" id="quarter">1ST QUARTER</div><div class="t" id="clock">15:00</div></div>
+      <div class="team"><div class="name">CINCINNATI</div><div class="pts" id="cinScore">0</div></div>
+    </div>
+    <div class="situation">
+      <span class="chip" id="downDist">1ST &amp; 10</span>
+      <span class="chip" id="fieldPos">OWN 25</span>
+      <span class="chip" id="margin">TIED</span>
+      <span class="chip margin-ok hidden" id="urgent">ACTUALLY TRYING</span>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Field">
+    <canvas id="field" width="1760" height="600" role="img" aria-label="Animated view of the field"></canvas>
+  </section>
+
+  <section class="panel" id="playPanel">
+    <h2>Call sheet</h2>
+    <div class="plays" id="plays"></div>
+    <div class="locked-row">
+      <button class="locked" id="deep1" disabled>🔒 Go Route</button>
+      <button class="locked" id="deep2" disabled>🔒 Deep Post</button>
+      <button class="locked" id="deep3" disabled>🔒 TE Stick</button>
+      <button class="locked" disabled>🔒 Go for it on 4th</button>
+    </div>
+    <button class="special hidden" id="special"></button>
+    <button class="special hidden" id="fake">Fake punt</button>
+    <p id="lastPlay" aria-live="polite"></p>
+  </section>
+
+  <section class="panel hidden" id="final">
+    <h3 id="finalTitle"></h3>
+    <p id="finalText"></p>
+    <button id="again">Run it back</button>
+  </section>
+
+  <div class="cols">
+    <section class="panel">
+      <h2>Program health</h2>
+      <div class="meter">
+        <div class="label"><span>Committee interest</span><span id="interestVal">60%</span></div>
+        <div class="bar"><div id="interestBar" style="width:60%"></div></div>
+      </div>
+      <div class="meter">
+        <div class="label"><span>Twitter outrage</span><span id="outrageVal">20%</span></div>
+        <div class="bar"><div id="outrageBar" style="width:20%; background: var(--bad)"></div></div>
+      </div>
+      <div class="meter">
+        <div class="label"><span>Call sheet used</span><span>6 plays</span></div>
+        <div class="bar"><div style="width:4%"></div></div>
+      </div>
+      <div class="meter">
+        <div class="label"><span>Style points</span><span id="styleVal">0</span></div>
+        <div class="bar"><div id="styleBar" style="width:0%"></div></div>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Box score</h2>
+      <div class="stats">
+        <div class="stat"><div class="k">Plays</div><div class="v" id="sPlays">0</div></div>
+        <div class="stat"><div class="k">Total yards</div><div class="v" id="sYards">0</div></div>
+        <div class="stat"><div class="k">Yards / play</div><div class="v" id="sYpp">0.0</div></div>
+        <div class="stat"><div class="k">Passes past the line</div><div class="v" id="sDeep">0 / 0</div></div>
+        <div class="stat"><div class="k">First downs</div><div class="v" id="sFirst">0</div></div>
+        <div class="stat"><div class="k">Punts</div><div class="v" id="sPunts">0</div></div>
+        <div class="stat"><div class="k">Turnovers</div><div class="v" id="sTurn">0</div></div>
+        <div class="stat"><div class="k">Style points</div><div class="v">0</div></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <h2>Play-by-play</h2>
+    <ul id="log"></ul>
+  </section>
+
+  <footer>Fan-made parody · Fictional simulation · Not affiliated with BYU, Cincinnati, or any coach.</footer>
+</div>
+
+<script>
+// ---------- Settings: change these to tune the game ----------
+const CFG = {
+  quarterLength: 15 * 60,  // seconds per quarter
+  startPos: 25,            // yards from BYU's own goal line
+  styleMargin: 10,         // must win by MORE than this
+  bigPlayChance: 0.40,     // chance a play gains 5 or more
+  bigPlayMin: 5,
+  bigPlayMax: 22,
+  smallMin: -5,            // the rest land between these (more losses, to offset the extra big plays)
+  smallMax: 2,
+  playClockMin: 28,        // seconds burned per play
+  playClockMax: 42,
+  extraPointChance: 0.90,  // after any touchdown, either team
+  fgChance: 0.80,          // field goals are good this often, from any distance
+  fgRange: 60,             // kick a field goal on 4th down at or past this spot (CIN 40)
+  // What Cincinnati does with each possession (the rest are punts).
+  // The odds depend on the score, so games stay close:
+  cin: {
+    firstDrive: { td: 0.45, fg: 0.25, turnover: 0.02, pickSix: 0.00 },  // their opening possession
+    q1:         { td: 0.31, fg: 0.19, turnover: 0.05, pickSix: 0.00 },  // rest of the 1st quarter
+    // In each group: ahead4 = BYU leads by 4+ (prevent defense), ahead = BYU leads by 1 to 3,
+    // behind = BYU tied or trailing by 1 to 9, behind10 = BYU trailing by 10+
+    mid: {      // 2nd and 3rd quarters
+      ahead4:   { td: 0.32, fg: 0.21, turnover: 0.05, pickSix: 0.00 },
+      ahead:    { td: 0.11, fg: 0.18, turnover: 0.10, pickSix: 0.00 },
+      behind:   { td: 0.03, fg: 0.07, turnover: 0.47, pickSix: 0.12 },
+      behind10: { td: 0.03, fg: 0.01, turnover: 0.44, pickSix: 0.11 }
+    },
+    late: {     // 4th quarter
+      ahead4:   { td: 0.12, fg: 0.37, turnover: 0.05, pickSix: 0.00 },
+      ahead:    { td: 0.00, fg: 0.00, turnover: 0.10, pickSix: 0.00 },
+      behind:   { td: 0.02, fg: 0.00, turnover: 0.50, pickSix: 0.12 },
+      behind10: { td: 0.03, fg: 0.00, turnover: 0.55, pickSix: 0.09 }
+    }
+  },
+  // Where BYU starts after a Cincinnati punt or turnover (yards from BYU's goal line)
+  puntStartMin: 29, puntStartMax: 41,
+  turnoverStartMin: 62, turnoverStartMax: 80,
+  // 1st quarter: the offense starts cold
+  q1BigPlayChance: 0.32,
+  q1SmallMin: -5,
+  q1SmallMax: 2,
+  // Deep passes unlock when BYU trails by this many or more
+  deepUnlockDeficit: 10,
+  deepChance: 0.50,
+  deepMin: 25,
+  deepMax: 45,
+  // Tight end stick route (also unlocks when trailing): lands just past the first down marker
+  stickChance: 0.50,
+  stickPastMin: 1,
+  stickPastMax: 4,
+  // Urgency: BYU's offense wakes up when it trails by urgentDeficit or more at any time,
+  // or trails by any amount in the 4th quarter
+  urgentDeficit: 10,
+  urgentRunBoost: 0.10,            // added to the chance of 5+ yards on the six base plays
+  urgentPassBoost: 0.15,           // added to the completion chance on the unlocked passes
+  urgentInterceptionChance: 0.02,  // replaces interceptionChance while urgent
+  // Fake punt: sometimes offered on 4th and long when BYU would otherwise punt
+  fakePuntMinToGo: 10,
+  fakePuntOfferChance: 0.10,    // how often the option shows up
+  fakePuntSuccess: 0.25,        // how often it gets the first down
+  fakePuntLossMin: 1,           // otherwise it loses this many yards
+  fakePuntLossMax: 5,
+  // Playing with a lead: every play gets a little better
+  leadBigMargin: 10, leadBigBoost: 0.10,     // ahead by 10 or more
+  leadSmallMargin: 6, leadSmallBoost: 0.05,  // ahead by 6 to 9
+  // Late and close: tied or ahead by up to this many, with under this many seconds left in the 4th,
+  // the call sheet shrinks to a single play
+  shellMaxLead: 3,
+  shellSeconds: 5 * 60,
+  shellPlays: ["inside"],
+  // Turnovers and incompletions
+  interceptionChance: 0.01,   // any pass play, including the WR screen
+  fumbleChance: 0.01,         // any run play
+  breakupShare: 0.80,         // share of incompletions where a defensive back knocks it away
+  // On 3rd down with this many yards to go or more, only the "safe" calls stay on the sheet
+  thirdLongYards: 6,            // "longer than 3rd and 5"
+  thirdLongPlays: ["inside", "screen"],
+  cinDriveMin: 83,         // seconds per Cincinnati drive
+  cinDriveMax: 149,
+  animate: true,           // set to false to skip the field animation
+  animMs: 1400,
+  rbBurst: 0.55            // the halfback covers his run in this share of the time (lower = faster)
+};
+
+// Offense lineup used by the animation. Each entry is [yards from the line, position across the field 0-1]
+// 0-4 linemen, 5 QB, 6 RB, 7 wide receiver, 8 slot receiver, 9 wide receiver, 10 tight end
+const OFF = [[-0.5,.38],[-0.5,.44],[-0.5,.50],[-0.5,.56],[-0.5,.62],[-4,.50],[-4,.58],[-0.5,.10],[-1,.22],[-0.5,.90],[-0.5,.68]];
+const DEF = [[1,.41],[1,.47],[1,.53],[1,.59],[4,.36],[4,.50],[4,.64],[5,.10],[5,.90],[11,.35],[11,.65]];
+
+// Each play: who ends up with the ball, when the QB gives it up (0-1), and the paths players run.
+// Path points are [time 0-1, yards from the line, position across the field].
+const PLAYS = [
+  { id: "option", name: "Quick Option", text: "Quick option to the boundary",
+    anim: (y) => {
+      const pitch = Math.random() < 0.5;
+      return { carrier: pitch ? 6 : 5, hand: 0.35, paths: {
+        5: [[0,-4,.50],[.35,-2,.68],[1, pitch ? -1 : y, pitch ? .70 : .80]],
+        6: [[0,-4,.58],[.35,-4,.80],[1, pitch ? y : -2, .88]] } };
+    } },
+  { id: "inside", name: "Inside Handoff", text: "Inside handoff into the pile",
+    anim: (y) => ({ carrier: 6, hand: 0.25, paths: { 6: [[0,-4,.58],[.25,-3.2,.50],[1,y,.50]] } }) },
+  { id: "hbdraw", name: "HB Draw", text: "Halfback draw",
+    anim: (y) => ({ carrier: 6, hand: 0.42, paths: {
+      5: [[0,-4,.50],[.38,-6.5,.50],[1,-6.5,.50]],
+      6: [[0,-4,.58],[.42,-4.8,.53],[1,y,.47]] } }) },
+  { id: "qbdraw", name: "QB Draw", text: "Quarterback draw",
+    anim: (y) => ({ carrier: 5, hand: 0, paths: { 5: [[0,-4,.50],[.38,-6.5,.50],[1,y,.53]] } }) },
+  { id: "jet", name: "Jet Sweep", text: "Jet sweep to the wide side",
+    anim: (y) => ({ carrier: 8, hand: 0.3, paths: { 8: [[0,-1,.22],[.3,-2.2,.48],[1,y,.90]] } }) },
+  { id: "screen", name: "WR Screen", text: "Screen out to the receiver",
+    isPass: true,
+    anim: (y) => ({ carrier: 7, hand: 0.32, pass: true, cover: 7, paths: { 7: [[0,-0.5,.10],[.32,-1.8,.12],[1,y,.09]] } }) }
+];
+
+// Passing plays, only available when trailing big. "hit" says whether the pass was caught.
+const DEEP_PLAYS = [
+  { id: "go", name: "Go Route", text: "Deep shot down the sideline", deep: true, slow: true, btn: "deep1",
+    chance: () => CFG.deepChance, gain: () => randInt(CFG.deepMin, CFG.deepMax),
+    anim: (y, hit) => deepAnim(9, .90, .86, y, hit) },
+  { id: "post", name: "Deep Post", text: "Deep post over the middle", deep: true, slow: true, btn: "deep2",
+    chance: () => CFG.deepChance, gain: () => randInt(CFG.deepMin, CFG.deepMax),
+    anim: (y, hit) => deepAnim(7, .10, .42, y, hit) },
+  { id: "stick", name: "TE Stick", text: "Stick route to the tight end past the marker", deep: true, btn: "deep3",
+    chance: () => CFG.stickChance, gain: () => state.toGo + randInt(CFG.stickPastMin, CFG.stickPastMax),
+    anim: (y, hit) => {
+      const depth = hit ? y : state.toGo + 2;
+      return { carrier: 10, hand: 0.6, pass: true, flight: 0.22, cover: 6, paths: {
+        5: [[0,-4,.50],[.3,-5.5,.50],[1,-5.5,.50]],
+        10: [[0,-0.5,.68],[.55,depth - 0.5,.60],[1,depth,.60]] },
+        miss: hit ? null : { x: depth + 2.5, y: .72 } };
+    } }
+];
+function deepAnim(who, y0, y1, yards, hit) {
+  const depth = hit ? yards : 32;
+  const paths = { 5: [[0,-4,.50],[.3,-7,.50],[1,-7,.50]] };
+  paths[who] = [[0,-0.5,y0],[.85,depth,y1],[1,depth,y1]];
+  return { carrier: who, hand: 0.85, pass: true, flight: 0.5, paths: paths,
+           cover: who === 9 ? 8 : 9,   // the defender closest to this route
+           miss: hit ? null : { x: depth + 5, y: y1 + (y1 > .5 ? .08 : -.08) } };
+}
+
+// Fake punt: the upback takes the snap and runs just outside the left tackle (the left C gap).
+// The offense faces right on screen, so its left side is the top of the field.
+const FAKE_PUNT = { id: "fake", text: "FAKE PUNT",
+  anim: (y) => ({ carrier: 6, hand: 0.15, paths: { 6: [[0,-4,.58],[.3,-2,.42],[1,y,.33]] } }) };
+
+// ---------- Helpers ----------
+const $ = (id) => document.getElementById(id);
+const randInt = (lo, hi) => Math.floor(Math.random() * (hi - lo + 1)) + lo;
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const ordinal = (n) => ["", "1ST", "2ND", "3RD", "4TH"][n];
+
+function quarterOf(clock) { return clamp(4 - Math.floor((clock - 1) / CFG.quarterLength), 1, 4); }
+function fmtTime(s) { s = Math.max(0, s); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+function fmtClock(clock) { return fmtTime(clock - (4 - quarterOf(clock)) * CFG.quarterLength); }
+function fmtPos(pos) {
+  if (pos === 50) return "MIDFIELD";
+  return pos < 50 ? "OWN " + pos : "CIN " + (100 - pos);
+}
+
+// ---------- Game state ----------
+let state;
+let lastMsg = { text: "", cls: "" };
+
+function newGame() {
+  state = {
+    byu: 0, cin: 0, clock: CFG.quarterLength * 4, secondHalf: false,
+    pos: CFG.startPos, down: 1, toGo: 10,
+    plays: 0, yards: 0, firstDowns: 0, punts: 0, deepPasses: 0, completions: 0, turnovers: 0, cinDrives: 0,
+    interest: 60, outrage: 20, over: false, busy: false, fakeOffered: false, log: []
+  };
+  addLog("Kickoff. BYU starts at the " + fmtPos(state.pos) + ".");
+  setLast("Opening drive. Six plays on the call sheet. Pick one.", "");
+  render();
+}
+
+function addLog(text, cls) {
+  state.log.unshift({ text: "[Q" + quarterOf(state.clock) + " " + fmtClock(state.clock) + "] " + text, cls: cls || "" });
+}
+function bumpOutrage(n) { state.outrage = clamp(state.outrage + n, 0, 100); }
+function setLast(text, cls) { lastMsg = { text: text, cls: cls || "" }; }
+
+// Touchdown: 6 points plus the extra point try. Returns the text for the play-by-play.
+function touchdown(team) {
+  const good = Math.random() < CFG.extraPointChance;
+  state[team] += good ? 7 : 6;
+  return good ? "Extra point is good." : "Extra point is NO GOOD.";
+}
+
+function startDrive(pos) {
+  state.fakeOffered = false;
+  state.pos = pos;
+  state.down = 1;
+  state.toGo = Math.min(10, 100 - pos);
+}
+
+// Runs time off the clock. Returns "half" at halftime, "end" at the final whistle, otherwise null.
+function tick(seconds) {
+  state.clock -= seconds;
+  const half = CFG.quarterLength * 2;
+  if (!state.secondHalf && state.clock <= half) {
+    state.clock = half;
+    state.secondHalf = true;
+    return "half";
+  }
+  if (state.clock <= 0) { state.clock = 0; return "end"; }
+  return null;
+}
+
+function halftime() {
+  addLog("HALFTIME: BYU " + state.byu + ", Cincinnati " + state.cin + ". Cincinnati gets the ball to start the 3rd.", "score");
+}
+
+// ---------- BYU offense ----------
+function runPlay(play) {
+  if (state.over || state.busy || state.down === 4) return;
+  if (!playAllowed(play)) return;
+
+  // Decide the result first, then show it
+  const q1 = quarterOf(state.clock) === 1;
+  const hot = urgent();
+  const intChance = hot ? CFG.urgentInterceptionChance : CFG.interceptionChance;
+  let big, yards, kind = "gain";
+  if (play.deep) {
+    // complete, intercepted, or incomplete (broken up by a defender, or just off target)
+    const r = Math.random();
+    const catchChance = play.chance() + (hot ? CFG.urgentPassBoost : 0) + leadBoost();
+    if (r < catchChance) kind = "complete";
+    else if (r < catchChance + intChance) kind = "int";
+    else kind = Math.random() < CFG.breakupShare ? "breakup" : "overthrow";
+    big = kind === "complete";
+    yards = big ? play.gain() : 0;
+  } else {
+    if (Math.random() < (play.isPass ? intChance : CFG.fumbleChance)) kind = play.isPass ? "int" : "fumble";
+    big = Math.random() < (q1 ? CFG.q1BigPlayChance : CFG.bigPlayChance) + (hot ? CFG.urgentRunBoost : 0) + leadBoost();
+    yards = big
+      ? CFG.bigPlayMin + Math.floor(Math.pow(Math.random(), 2) * (CFG.bigPlayMax - CFG.bigPlayMin + 1))
+      : randInt(q1 ? CFG.q1SmallMin : CFG.smallMin, q1 ? CFG.q1SmallMax : CFG.smallMax);
+    if (kind === "int") { yards = 0; big = false; }
+  }
+  if (kind === "fumble") yards = clamp(yards, 1 - state.pos, 99 - state.pos);   // ball comes out in the field of play
+  if (state.pos + yards >= 100) yards = 100 - state.pos;   // touchdown
+  if (state.pos + yards <= 0) yards = -state.pos;          // safety
+
+  if (canAnimate()) {
+    state.busy = true;
+    render();
+    animatePlay(play, state.pos, yards, kind, () => { state.busy = false; finishPlay(play, yards, big, kind); });
+  } else {
+    finishPlay(play, yards, big, kind);
+  }
+}
+
+function deepUnlocked() { return state.cin - state.byu >= CFG.deepUnlockDeficit; }
+function urgent() {
+  const down = state.cin - state.byu;
+  return down >= CFG.urgentDeficit || (down > 0 && quarterOf(state.clock) === 4);
+}
+function thirdAndLong() { return state.down === 3 && state.toGo >= CFG.thirdLongYards; }
+function leadBoost() {
+  const lead = state.byu - state.cin;
+  return lead >= CFG.leadBigMargin ? CFG.leadBigBoost : lead >= CFG.leadSmallMargin ? CFG.leadSmallBoost : 0;
+}
+// Late in a close game the sheet is one play long
+function shell() {
+  const lead = state.byu - state.cin;
+  return lead >= 0 && lead <= CFG.shellMaxLead && state.clock < CFG.shellSeconds;
+}
+function playAllowed(play) {
+  if (shell()) return CFG.shellPlays.includes(play.id);
+  if (thirdAndLong()) return CFG.thirdLongPlays.includes(play.id);
+  return play.deep ? deepUnlocked() : true;
+}
+
+function finishPlay(play, yards, big, kind) {
+  if (kind === "int" || kind === "fumble") { turnover(play, yards, kind); return; }
+  // Twitter reacts: runs on 3rd and long and lost yardage raise it, big plays calm it down
+  if (thirdAndLong() || shell()) bumpOutrage(big ? 0 : 6);
+  bumpOutrage(big ? -4 : yards <= 0 ? 4 : 1);
+  state.plays++;
+  state.yards += yards;
+  state.pos += yards;
+  state.toGo -= yards;
+  state.interest = clamp(state.interest + (big ? 4 : -3), 0, 100);
+  if (play.deep) { state.deepPasses++; if (big) state.completions++; }
+  const incomplete = play.deep && !big;
+  const ev = tick(incomplete ? 6 : randInt(CFG.playClockMin, CFG.playClockMax));
+
+  const gain = kind === "breakup" ? "broken up by the defensive back"
+    : kind === "overthrow" ? "incomplete, off target" : yards > 0 ? "gain of " + yards : yards < 0 ? "loss of " + (-yards) : "no gain";
+  let line = play.text + ", " + gain + ".";
+  let scored = false;
+
+  if (state.pos >= 100) {
+    scored = true;
+    const xp = touchdown("byu");
+    bumpOutrage(-15);
+    addLog(line + " TOUCHDOWN BYU. " + xp, "score");
+    setLast("Touchdown! Somehow. " + xp + " " + state.byu + "-" + state.cin + ".", "good");
+  } else if (state.pos <= 0) {
+    state.cin += 2; scored = true;
+    addLog(line + " Tackled in the end zone. Safety, Cincinnati.", "score");
+    setLast("Safety. That is the opposite of style points.", "bad");
+  } else {
+    if (state.toGo <= 0) {
+      state.firstDowns++;
+      state.down = 1;
+      state.toGo = Math.min(10, 100 - state.pos);
+      line += " First down.";
+    } else {
+      state.down++;
+      // 4th and long in punting territory: once in a while the fake is on the sheet
+      state.fakeOffered = state.down === 4 && state.toGo >= CFG.fakePuntMinToGo
+        && state.pos < CFG.fgRange && Math.random() < CFG.fakePuntOfferChance;
+    }
+    addLog(line);
+    setLast(line, big ? "good" : yards <= 0 ? "bad" : "");
+  }
+
+  if (ev === "end") endGame();
+  else if (ev === "half") { halftime(); cinDrive(); }
+  else if (scored) cinDrive();
+  render();
+}
+
+function turnover(play, yards, kind) {
+  state.plays++;
+  state.turnovers++;
+  bumpOutrage(10);
+  state.interest = clamp(state.interest - 8, 0, 100);
+  if (play.deep) state.deepPasses++;
+  let line;
+  if (kind === "fumble") {
+    state.yards += yards;
+    state.pos += yards;
+    line = play.text + ". FUMBLE at the " + fmtPos(state.pos) + ", Cincinnati recovers.";
+    setLast("Fumble. Cincinnati ball.", "bad");
+  } else {
+    line = play.text + ". INTERCEPTED.";
+    setLast("Intercepted. Cincinnati ball.", "bad");
+  }
+  const ev = tick(kind === "fumble" ? randInt(CFG.playClockMin, CFG.playClockMax) : 8);
+  addLog(line, "score");
+  if (ev === "end") endGame();
+  else { if (ev === "half") halftime(); cinDrive(); }
+  render();
+}
+
+function fakePunt() {
+  if (state.over || state.busy || state.down !== 4 || !state.fakeOffered) return;
+  const works = Math.random() < CFG.fakePuntSuccess;
+  let yards = works ? state.toGo + randInt(0, 5) : -randInt(CFG.fakePuntLossMin, CFG.fakePuntLossMax);
+  yards = clamp(yards, 1 - state.pos, 99 - state.pos);
+  if (canAnimate()) {
+    state.busy = true;
+    render();
+    animatePlay(FAKE_PUNT, state.pos, yards, "gain", () => { state.busy = false; finishFake(yards, works); });
+  } else {
+    finishFake(yards, works);
+  }
+}
+
+function finishFake(yards, works) {
+  state.fakeOffered = false;
+  state.plays++;
+  state.yards += yards;
+  state.pos += yards;
+  const ev = tick(randInt(CFG.playClockMin, CFG.playClockMax));
+  if (works && state.pos < 99) {
+    state.firstDowns++;
+    state.down = 1;
+    state.toGo = Math.min(10, 100 - state.pos);
+    state.interest = clamp(state.interest + 10, 0, 100);
+    bumpOutrage(-12);
+    addLog(FAKE_PUNT.text + ", gain of " + yards + ". First down!", "score");
+    setLast("The fake works. Nobody saw that coming, including the sideline.", "good");
+    if (ev === "end") endGame();
+    else if (ev === "half") { halftime(); cinDrive(); }
+  } else {
+    state.turnovers++;
+    bumpOutrage(15);
+    addLog(FAKE_PUNT.text + ", loss of " + (-yards) + ". Turnover on downs.", "score");
+    setLast("Stuffed on the fake. Cincinnati takes over.", "bad");
+    if (ev === "end") endGame();
+    else { if (ev === "half") halftime(); cinDrive(); }
+  }
+  render();
+}
+
+function fourthDown() {
+  if (state.over || state.busy || state.down !== 4) return;
+  let ev;
+
+  if (state.pos >= CFG.fgRange) {
+    const dist = 100 - state.pos + 17;
+    ev = tick(6);
+    if (Math.random() < CFG.fgChance) {
+      state.byu += 3;
+      addLog(dist + "-yard field goal is GOOD.", "score");
+      setLast("Three points. Margin is " + (state.byu - state.cin) + ".", "good");
+    } else {
+      bumpOutrage(8);
+      addLog(dist + "-yard field goal is no good.");
+      setLast("Missed the field goal.", "bad");
+    }
+  } else {
+    state.punts++;
+    bumpOutrage(state.pos >= 50 ? 12 : 6);   // punting from Cincinnati territory goes over badly
+    ev = tick(10);
+    addLog("Punt from the " + fmtPos(state.pos) + ".");
+    setLast("Punt. Field position is a kind of style, if you squint.", "");
+  }
+
+  if (ev === "end") endGame();
+  else { if (ev === "half") halftime(); cinDrive(); }
+  render();
+}
+
+// ---------- Cincinnati possession (simulated) ----------
+function cinDrive() {
+  // Pick the odds for this drive before any time comes off the clock
+  const m = state.byu - state.cin;
+  let odds;
+  if (state.cinDrives === 0) odds = CFG.cin.firstDrive;
+  else if (quarterOf(state.clock) === 1) odds = CFG.cin.q1;
+  else {
+    const set = quarterOf(state.clock) === 4 ? CFG.cin.late : CFG.cin.mid;
+    odds = m >= 4 ? set.ahead4 : m > 0 ? set.ahead : m > -10 ? set.behind : set.behind10;
+  }
+  const soft = m >= 4 && state.cinDrives > 0 && quarterOf(state.clock) > 1 ? " against the prevent defense" : "";
+  state.cinDrives++;
+
+  const used = randInt(CFG.cinDriveMin, CFG.cinDriveMax);
+  const ev = tick(used);
+  const mins = fmtTime(used);
+  const roll = Math.random();
+  let again = false;   // true when Cincinnati gets the ball right back
+  let c = odds.td;
+
+  if (roll < c) {
+    const xp = touchdown("cin");
+    bumpOutrage(6);
+    addLog("Cincinnati drives " + mins + soft + " and scores a touchdown. " + xp, "score");
+    startDrive(25);
+  } else if (roll < (c += odds.fg)) {
+    state.cin += 3;
+    addLog("Cincinnati drives " + mins + soft + " and kicks a field goal.", "score");
+    startDrive(25);
+  } else if (roll < (c += odds.pickSix)) {
+    const xp = touchdown("byu");
+    addLog("INTERCEPTION returned for a BYU touchdown. " + xp, "score");
+    again = true;
+  } else if (roll < (c += odds.turnover)) {
+    addLog("Cincinnati turns it over after " + mins + ".", "opp");
+    startDrive(randInt(CFG.turnoverStartMin, CFG.turnoverStartMax));
+  } else {
+    addLog("Cincinnati punts after " + mins + ".", "opp");
+    startDrive(randInt(CFG.puntStartMin, CFG.puntStartMax));
+  }
+
+  if (ev === "end") { endGame(); return; }
+  if (ev === "half") { halftime(); again = true; }
+  if (again) cinDrive();
+}
+
+// ---------- End of game ----------
+function endGame() {
+  state.over = true;
+  addLog("FINAL: BYU " + state.byu + ", Cincinnati " + state.cin + ".", "score");
+}
+
+function finalMessage() {
+  const m = state.byu - state.cin;
+  if (m > CFG.styleMargin) return {
+    title: "Style points!",
+    text: "BYU wins by " + m + ". The committee is confused but impressed. Screenshot this, it may never happen again."
+  };
+  if (m > 0) return {
+    title: "A win. Technically.",
+    text: "BYU wins by " + m + ". Zero style points awarded. The committee changed the channel midway through the third QB draw. BYU gets jumped."
+  };
+  if (m === 0) return {
+    title: "Tied at the horn",
+    text: "Regulation ends level. Whatever happens in overtime, the style points left the building a while ago."
+  };
+  return {
+    title: "Upset in Provo",
+    text: "Cincinnati wins by " + (-m) + ". The playoff conversation is now a bowl conversation."
+  };
+}
+
+// ---------- Field animation ----------
+const HAS_SCREEN = typeof window !== "undefined";
+const FW = 880, FH = 300;      // drawing size of the field
+const VIEW = 40;               // yards visible at once
+const S = FW / VIEW;           // pixels per yard
+let ctx = null;
+
+function canAnimate() {
+  if (!HAS_SCREEN || !CFG.animate) return false;
+  return !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+function viewFor(pos) { return clamp(pos - 14, -10, 110 - VIEW); }
+
+function pathAt(way, t) {
+  for (let i = 0; i < way.length - 1; i++) {
+    const a = way[i], b = way[i + 1];
+    if (t <= b[0]) {
+      const k = (t - a[0]) / (b[0] - a[0] || 1);
+      return [lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
+    }
+  }
+  const last = way[way.length - 1];
+  return [last[1], last[2]];
+}
+
+function drawField(view, los, sticks) {
+  const px = (x) => (x - view) * S;
+  ctx.clearRect(0, 0, FW, FH);
+
+  for (let x = Math.floor(view / 5) * 5; x < view + VIEW; x += 5) {
+    if (x < 0) ctx.fillStyle = "#0f3d8c";
+    else if (x >= 100) ctx.fillStyle = "#a3262b";
+    else ctx.fillStyle = (x / 5) % 2 === 0 ? "#1d6b45" : "#1a6040";
+    ctx.fillRect(px(x), 0, 5 * S + 1, FH);
+  }
+
+  ctx.strokeStyle = "rgba(255,255,255,0.75)";
+  ctx.fillStyle = "rgba(255,255,255,0.8)";
+  ctx.font = "bold 18px Arial";
+  ctx.textAlign = "center";
+  for (let x = 0; x <= 100; x += 5) {
+    ctx.lineWidth = x === 0 || x === 100 ? 4 : 1.5;
+    ctx.beginPath(); ctx.moveTo(px(x), 0); ctx.lineTo(px(x), FH); ctx.stroke();
+    if (x % 10 === 0 && x > 0 && x < 100) {
+      const label = x <= 50 ? x : 100 - x;
+      ctx.fillText(label, px(x), 26);
+      ctx.fillText(label, px(x), FH - 12);
+    }
+  }
+
+  // End zone lettering
+  ctx.font = "bold 30px Arial";
+  ctx.fillStyle = "rgba(255,255,255,0.9)";
+  [[-5, "BYU"], [105, "CINCINNATI"]].forEach(([x, word]) => {
+    ctx.save(); ctx.translate(px(x), FH / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText(word, 0, 10); ctx.restore();
+  });
+
+  if (los !== null) {
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#7db4ff";
+    ctx.beginPath(); ctx.moveTo(px(los), 0); ctx.lineTo(px(los), FH); ctx.stroke();
+    if (sticks < 100) {
+      ctx.strokeStyle = "#f2c14e";
+      ctx.beginPath(); ctx.moveTo(px(sticks), 0); ctx.lineTo(px(sticks), FH); ctx.stroke();
+    }
+  }
+}
+
+function drawPlayers(view, list, fill, stroke) {
+  list.forEach((p) => {
+    ctx.beginPath();
+    ctx.arc((p.x - view) * S, p.y * FH, 8, 0, Math.PI * 2);
+    ctx.fillStyle = fill; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = stroke; ctx.stroke();
+  });
+}
+
+function drawBall(view, b) {
+  ctx.beginPath();
+  ctx.ellipse((b.x - view) * S, b.y * FH, 6, 4, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "#8a4b1f"; ctx.fill();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = "#fff"; ctx.stroke();
+}
+
+function drawBanner(text, atTop) {
+  const mid = atTop ? 60 : FH / 2;   // in-play banners sit near the top so they don't cover the ball
+  const w = atTop ? 300 : FW;
+  ctx.fillStyle = "rgba(6,16,34,0.8)";
+  ctx.fillRect((FW - w) / 2, mid - 22, w, 44);
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 24px Arial";
+  ctx.textAlign = "center";
+  ctx.fillText(text, FW / 2, mid + 8);
+}
+
+// The still picture between plays: both teams lined up at the ball
+function drawIdle() {
+  if (!HAS_SCREEN || !ctx || !state) return;
+  if (state.over) {
+    drawField(30, null, 0);
+    drawBanner("FINAL: BYU " + state.byu + ", CINCINNATI " + state.cin);
+    return;
+  }
+  const view = viewFor(state.pos);
+  drawField(view, state.pos, state.pos + state.toGo);
+  drawPlayers(view, DEF.map(([dx, y]) => ({ x: state.pos + dx, y: y })), "#c8102e", "#111");
+  const off = OFF.map(([dx, y]) => ({ x: state.pos + dx, y: y }));
+  drawPlayers(view, off, "#1c5fd0", "#ffffff");
+  drawBall(view, { x: state.pos - 0.2, y: 0.5 });
+}
+
+function animatePlay(play, pos0, yards, kind, done) {
+  const a = play.anim(yards, kind === "complete");
+  const covered = (kind === "int" || kind === "breakup") && a.cover !== undefined;
+  const banner = { int: "INTERCEPTED", fumble: "FUMBLE", breakup: "BROKEN UP" }[kind];
+  const flight = a.flight || 0.15;
+  const rb = a.carrier === 6;                    // the halfback has the ball
+  const blownUp = rb && yards < 0;               // tackle for loss: a linebacker shoots the gap
+  const ms = play.slow ? CFG.animMs * 1.5 : rb ? CFG.animMs * 0.85 : CFG.animMs;
+  const carrierPath = a.paths[a.carrier];
+  const endY = carrierPath[carrierPath.length - 1][2];
+  const sticks = state.pos + state.toGo;
+  let view = viewFor(pos0);
+  const t0 = performance.now();
+
+  function frame(now) {
+    const t = Math.min(1, (now - t0) / ms);
+    const ease = t * t * (3 - 2 * t);
+
+    const off = OFF.map(([dx, y], i) => {
+      if (a.paths[i]) {
+        let pt = t;
+        if (rb && i === 6 && t > a.hand) {   // halfback hits top speed once he has the ball
+          pt = a.hand + Math.min(1, (t - a.hand) / ((1 - a.hand) * CFG.rbBurst)) * (1 - a.hand);
+        }
+        const p = pathAt(a.paths[i], pt);
+        return { x: pos0 + p[0], y: p[1] };
+      }
+      const push = i === 5 ? 0 : (i < 5 || i === 10) ? 1.2 : 3;   // blockers fire out, receivers run off
+      return { x: pos0 + dx + push * t, y: y };
+    });
+    const def = DEF.map(([dx, y], i) => {
+      if (blownUp && i === 5) {           // middle linebacker meets him in the backfield
+        const k = Math.min(1, t / 0.55), kk = k * k * (3 - 2 * k);
+        return { x: lerp(pos0 + dx, off[6].x + 0.5, kk), y: lerp(y, off[6].y, kk) };
+      }
+      if (covered && i === a.cover) {     // this defender jumps the route and beats the ball there
+        const k = Math.min(1, t / a.hand), kk = k * k * (3 - 2 * k);
+        return { x: lerp(pos0 + dx, off[a.carrier].x + 0.4, kk), y: lerp(y, off[a.carrier].y, kk) };
+      }
+      const reach = i >= 7 ? 0.6 : 0.9;   // defensive backs arrive late
+      return {
+        x: lerp(pos0 + dx, off[a.carrier].x + 0.6 + (i % 4) * 0.5, ease * reach),
+        y: lerp(y, endY + ((i % 3) - 1) * 0.05, ease * reach)
+      };
+    });
+
+    // Who has the ball right now
+    const qb = off[5], runner = off[a.carrier];
+    let ball;
+    const after = a.hand < 1 ? Math.max(0, (t - a.hand) / (1 - a.hand)) : 0;   // 0-1 once the ball arrives
+    if (a.pass && t > a.hand - flight) {
+      const k = Math.min(1, (t - (a.hand - flight)) / flight);
+      let to = runner;
+      if (kind === "int") to = def[a.cover];                               // thrown right to the defender
+      else if (kind === "overthrow") to = { x: pos0 + a.miss.x, y: a.miss.y };   // sails past everyone
+      if (t < a.hand) ball = { x: lerp(qb.x, to.x, k), y: lerp(qb.y, to.y, k) };
+      else if (kind === "breakup") ball = { x: runner.x + 3 * after, y: runner.y + (runner.y > .5 ? -.14 : .14) * after };  // batted away
+      else ball = to;
+    } else if (t >= a.hand) ball = runner;
+    else ball = qb;
+    if (kind === "fumble" && t > 0.88) {                                   // ball pops loose at the end of the run
+      const u = (t - 0.88) / 0.12;
+      ball = { x: runner.x + 1.6 * u, y: runner.y - 0.09 * u };
+    }
+
+    // Camera follows a long run
+    if (runner.x - view > VIEW - 6) view = Math.min(110 - VIEW, runner.x - (VIEW - 6));
+    if (runner.x - view < 4) view = Math.max(-10, runner.x - 4);
+
+    drawField(view, pos0, sticks);
+    drawPlayers(view, def, "#c8102e", "#111");
+    drawPlayers(view, off, "#1c5fd0", "#ffffff");
+    drawBall(view, ball);
+
+    if (t < 1) requestAnimationFrame(frame);
+    else { if (banner) drawBanner(banner, true); setTimeout(done, banner ? 800 : 350); }
+  }
+  requestAnimationFrame(frame);
+}
+
+// ---------- Drawing the rest of the screen ----------
+function render() {
+  const m = state.byu - state.cin;
+  $("byuScore").textContent = state.byu;
+  $("cinScore").textContent = state.cin;
+  $("quarter").textContent = ordinal(quarterOf(state.clock)) + " QUARTER";
+  $("clock").textContent = fmtClock(state.clock);
+  $("downDist").textContent = ordinal(state.down) + " & " + (state.pos + state.toGo >= 100 ? "GOAL" : state.toGo);
+  $("fieldPos").textContent = fmtPos(state.pos);
+
+  const marginEl = $("margin");
+  marginEl.textContent = m === 0 ? "TIED" : "MARGIN " + (m > 0 ? "+" : "") + m;
+  marginEl.className = "chip " + (m > CFG.styleMargin ? "margin-ok" : m > 0 ? "margin-no" : "margin-bad");
+
+  $("urgent").classList.toggle("hidden", state.over || !urgent());
+
+  $("sPlays").textContent = state.plays;
+  $("sYards").textContent = state.yards;
+  $("sYpp").textContent = state.plays ? (state.yards / state.plays).toFixed(1) : "0.0";
+  $("sFirst").textContent = state.firstDowns;
+  $("sPunts").textContent = state.punts;
+  $("sDeep").textContent = state.completions + " / " + state.deepPasses;
+  $("sTurn").textContent = state.turnovers;
+
+  $("interestVal").textContent = state.interest + "%";
+  $("interestBar").style.width = state.interest + "%";
+  $("outrageVal").textContent = state.outrage + "%";
+  $("outrageBar").style.width = state.outrage + "%";
+  const style = state.over && m > CFG.styleMargin ? 100 : 0;
+  $("styleVal").textContent = style;
+  $("styleBar").style.width = style + "%";
+
+  const last = $("lastPlay");
+  last.textContent = lastMsg.text + (state.over || state.down === 4 ? "" : shell() ? " Late and close: the call sheet is one play." : thirdAndLong() ? " 3rd and long: the call sheet shrinks to two plays." : "");
+  last.className = lastMsg.cls;
+
+  // Play buttons: normal downs use the call sheet, 4th down forces the kick
+  const fourth = state.down === 4 && !state.over;
+  PLAYS.forEach((play) => { $("play-" + play.id).disabled = fourth || state.over || state.busy || !playAllowed(play); });
+  // Deep passes: locked until BYU trails by enough
+  const open = deepUnlocked() && !state.over;
+  DEEP_PLAYS.forEach((play) => {
+    const b = $(play.btn);
+    b.textContent = (open ? "" : "🔒 ") + play.name;
+    b.classList.toggle("locked", !open);
+    b.disabled = !open || fourth || state.busy || !playAllowed(play);
+  });
+  const special = $("special");
+  special.classList.toggle("hidden", !fourth);
+  special.disabled = state.busy;
+  $("fake").classList.toggle("hidden", !(fourth && state.fakeOffered));
+  $("fake").disabled = state.busy;
+  if (fourth) special.textContent = state.pos >= CFG.fgRange
+    ? "4th down: send out the field goal unit"
+    : "4th down: punt it away";
+
+  $("playPanel").classList.toggle("hidden", state.over);
+  $("final").classList.toggle("hidden", !state.over);
+  if (state.over) {
+    const f = finalMessage();
+    $("finalTitle").textContent = f.title;
+    $("finalText").textContent = f.text;
+  }
+
+  const log = $("log");
+  log.textContent = "";
+  state.log.forEach((entry) => {
+    const li = document.createElement("li");
+    li.textContent = entry.text;
+    if (entry.cls) li.className = entry.cls;
+    log.appendChild(li);
+  });
+
+  if (!state.busy) drawIdle();
+}
+
+// ---------- Setup ----------
+function setup() {
+  const holder = $("plays");
+  PLAYS.forEach((play) => {
+    const b = document.createElement("button");
+    b.textContent = play.name;
+    b.id = "play-" + play.id;
+    b.addEventListener("click", () => runPlay(play));
+    holder.appendChild(b);
+  });
+  DEEP_PLAYS.forEach((play) => { $(play.btn).addEventListener("click", () => runPlay(play)); });
+  $("special").addEventListener("click", fourthDown);
+  $("fake").addEventListener("click", fakePunt);
+  $("again").addEventListener("click", newGame);
+  $("startBtn").addEventListener("click", () => { $("intro").classList.add("hidden"); });
+
+  if (HAS_SCREEN) {
+    ctx = $("field").getContext("2d");
+    ctx.scale(2, 2);   // canvas is 1760x600 for sharpness, drawn as 880x300
+    $("startBtn").focus();
+  }
+}
+
+setup();
+newGame();
+</script>
+</body>
+</html>
